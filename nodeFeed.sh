@@ -8,19 +8,37 @@ else
   exit 1
 fi
 
+CURRENT_MAJOR=26
+LTS_MAJOR=26
+
 buildParameter () {
   local newVersionString=$1
   case $newVersionString in
-    26.*)
+    "${CURRENT_MAJOR}".*)
       export builtParam="=current"
       ;;
-    26.*)
+    "${LTS_MAJOR}".*)
       export builtParam="=lts"
       ;;
     *)
       export builtParam=""
       ;;
   esac
+}
+
+# When the current and LTS release lines share a major version, buildParameter
+# can only tag a version as current, so this adds a matching lts entry after each
+# one. Without it the lts alias, and the cimg/node:lts tag, stop moving forward.
+addLtsAliases () {
+  local version
+  local withLts=()
+  for version in "${vers[@]}"; do
+    withLts+=( "$version" )
+    if [[ $version == "${LTS_MAJOR}".*=current ]]; then
+      withLts+=( "${version%=current}=lts" )
+    fi
+  done
+  vers=( "${withLts[@]}" )
 }
 
 getNodeVersions() {
@@ -45,6 +63,7 @@ getNodeVersions() {
 }
 
 getNodeVersions
+addLtsAliases
 
 if [ -n "${vers[*]}" ]; then
   echo "Included version updates: ${vers[*]}"
